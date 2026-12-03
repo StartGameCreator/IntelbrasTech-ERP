@@ -6,6 +6,13 @@ use App\Services\Sollar\CadastroParceiro;
 use Illuminate\Support\Facades\{DB, Route};
 
 Route::prefix('v1/b2b')->group(function () {
+    Route::prefix('master')->group(function () {
+        $controller = \App\Http\Controllers\Api\V1\Sollar\MasterController::class;
+        Route::post('login', [$controller,'entrar'])->middleware('throttle:5,1');
+        Route::get('painel', [$controller,'painel'])->middleware('throttle:60,1');
+        Route::post('parceiros/{uuid}', [$controller,'analisar'])->whereUuid('uuid')->middleware('throttle:20,1');
+        Route::post('sair', [$controller,'sair'])->middleware('throttle:60,1');
+    });
     Route::patch('parceiros/{uuid}/analise', [ParceiroController::class,'analisar'])
         ->middleware(['auth:sanctum','empresa','can:crm.view']);
     Route::post('sessoes',[ParceiroController::class,'entrar'])->middleware('throttle:6,1');
