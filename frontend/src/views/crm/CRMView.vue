@@ -10,6 +10,9 @@
         </p>
       </div>
       <div class="crm-hero__actions">
+        <a v-if="canalB2B" class="btn-secondary btn-sm" :href="verB2B ? '?canal=comercial' : '?canal=b2b'">
+          {{ verB2B ? 'Voltar ao CRM comercial' : 'Negócios B2B' }}
+        </a>
         <button class="btn-secondary btn-sm" @click="carregar" :disabled="loading">
           <ArrowPathIcon class="w-4 h-4" :class="loading && 'animate-spin'" /> Atualizar
         </button>
@@ -114,6 +117,7 @@
               <strong>{{ lead.titulo || lead.nome }}</strong>
               <small>{{ lead.empresa_nome || lead.nome }}</small>
               <small v-if="lead.cnpj">CNPJ {{ formatarCnpj(lead.cnpj) }}</small>
+              <LeadWhatsApp :lead="lead" @editar="abrirDetalhe(lead)" />
             </span>
             <span data-label="Responsável"><span class="crm-avatar">{{ iniciais(lead.responsavel_nome || lead.responsavel?.nome || 'IT') }}</span></span>
             <span data-label="Etapa"><span class="crm-status" :style="{ background: lead.cor || grupo.cor }">{{ lead.etapa_nome || grupo.nome }}</span></span>
@@ -162,6 +166,7 @@
                 <span>{{ moeda(lead.valor_estimado) }}</span>
                 <span>{{ formatarData(lead.data_previsao_fechamento) }}</span>
               </div>
+              <LeadWhatsApp :lead="lead" @editar="abrirDetalhe(lead)" />
             </article>
             <button class="crm-kanban-add" @click="abrirNovoComEtapa(coluna.etapa)">+ Novo lead</button>
           </div>
@@ -301,6 +306,7 @@
               <form class="crm-activity-form" @submit.prevent="registrarAtividade"><select v-model="novaAtividade.tipo" class="input"><option value="tarefa">Tarefa</option><option value="ligacao">Ligação</option><option value="email">E-mail</option><option value="reuniao">Reunião</option><option value="whatsapp">WhatsApp</option><option value="visita">Visita</option><option value="nota">Nota</option></select><input v-model="novaAtividade.titulo" required class="input" placeholder="Próxima ação ou contato realizado"><input v-model="novaAtividade.agendada_para" type="datetime-local" class="input"><select v-model="novaAtividade.status" class="input"><option value="pendente">Agendar</option><option value="concluida">Concluída</option></select><button class="btn-primary btn-sm" :disabled="processando">Registrar</button></form>
               <div class="crm-timeline-list"><article v-for="atividade in atividades" :key="atividade.id"><i :class="atividade.status"></i><div><b>{{ atividade.titulo }}</b><small>{{ atividade.tipo }} · {{ atividade.usuario?.nome || 'Sistema' }} · {{ formatarDataHora(atividade.agendada_para || atividade.created_at) }}</small><p v-if="atividade.descricao">{{ atividade.descricao }}</p></div><button v-if="atividade.status==='pendente'" class="btn-ghost btn-sm" @click="concluirAtividade(atividade)">Concluir</button></article><p v-if="!atividades.length" class="text-xs text-[var(--text-muted)]">Nenhuma atividade registrada.</p></div>
             </section>
+            <SollarAnalise v-if="leadAtual.origem === 'SOLLAR.TECH' && leadAtual.dados_extras?.parceiro && leadAtual.titulo === 'Cadastro de parceiro SOLLAR.TECH'" :key="leadAtual.id" :parceiro="leadAtual.dados_extras.parceiro" @atualizado="carregar" />
             <section v-if="leadAtual.id" class="crm-products"><h4>Produtos e serviços da oportunidade</h4><form @submit.prevent="adicionarProduto"><input v-model="produtoForm.descricao" required class="input" placeholder="Produto ou serviço"><input v-model.number="produtoForm.quantidade" required min="0.001" step="0.001" type="number" class="input"><input v-model.number="produtoForm.valor_unitario" required min="0" step="0.01" type="number" class="input" placeholder="Valor unitário"><button class="btn-primary btn-sm">Adicionar</button></form><div v-for="item in produtosLead" :key="item.id" class="crm-product-row"><span>{{ item.descricao }} × {{ item.quantidade }}</span><b>{{ moeda(item.total) }}</b></div></section>
           </div>
           <div class="modal-footer justify-between">
@@ -340,6 +346,8 @@
 
 <script setup>
 import RfbEnrichmentPanel from '@/components/crm/RfbEnrichmentPanel.vue'
+import SollarAnalise from '@/components/crm/SollarAnalise.vue'
+import LeadWhatsApp from '@/components/crm/LeadWhatsApp.vue'
 
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useToast } from 'vue-toastification'
@@ -369,6 +377,8 @@ const colunas = ref([])
 const resumo = ref({})
 const pipelineNome = ref('Pipeline Comercial')
 const pipelineId = ref(null)
+const canalB2B = ref(null)
+const verB2B = new URLSearchParams(window.location.search).get('canal') === 'b2b'
 const loading = ref(false)
 const processando = ref(false)
 const modalLead = ref(false)
@@ -456,7 +466,8 @@ function normalizarColunas(payload) {
 async function carregar() {
   loading.value = true
   try {
-    const { data } = await api.get('/leads/kanban')
+    if (verB2B && !canalB2B.value) throw new Error('Canal B2B indisponível.')
+    const { data } = await api.get('/leads/kanban', { params: verB2B ? { pipeline_id: canalB2B.value } : {} })
     const normalizadas = normalizarColunas(data)
     colunas.value = normalizadas.length ? normalizadas : []
     resumo.value = data.resumo || {}
@@ -534,7 +545,13 @@ async function adicionarProduto(){const {data}=await api.post(`/leads/${leadAtua
 function corLead(lead) { return lead.cor || colunas.value.find(c => (c.etapa || c).id === lead.etapa_id)?.etapa?.cor || '#6366f1' }
 function larguraBarra(valor) { return `${Math.max(8, Math.round((Number(valor || 0) / maiorValorColuna.value) * 100))}%` }
 
-onMounted(carregar)
+onMounted(async () => {
+  const carregarCanal = api.get('/b2b/crm/canal').then(({ data }) => {
+    canalB2B.value = data.pipeline_id
+  }).catch(() => {})
+  if (verB2B) await carregarCanal
+  await carregar()
+})
 </script>
 
 <style scoped>

@@ -677,3 +677,4 @@ Route::post('{id}/assistente-conteudo', [ProdutoController::class, 'assistenteCo
 Route::get('marketplace/mercado-livre/callback', [MercadoLivreOAuthController::class, 'callback']);
 
 require __DIR__.'/marketplace_tecnicos.php';
+require __DIR__.'/sollar.php';
