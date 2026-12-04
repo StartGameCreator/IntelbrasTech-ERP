@@ -57,6 +57,7 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         { path: '',        redirect: '/pdv' },
+        {path:'colaboradores',name:'colaboradores',component:()=>import('@/views/gestao/ColaboradoresView.vue'),meta:{title:'Colaboradores e setores'}},
         // â”€â”€ Dashboards analÃ­ticos
         {
           path: 'dashboards',
@@ -641,6 +642,9 @@ router.beforeEach(async (to) => {
   if (to.meta.requiresAuth && auth.logado && !auth.usuario) {
     await auth.carregarUsuario()
   }
+
+  if (to.meta.requiresAuth && auth.usuario?.setores_colaborador && to.name !== 'colaboradores') return {name:'colaboradores'}
+  if (to.name === 'colaboradores' && !auth.usuario?.setores_colaborador && !auth.usuario?.governa_acessos) return {name:'gestao-equipe'}
 
   if (to.meta.tecnicoOnly && auth.usuario?.perfil_operacional !== 'tecnico') {
     return { name: 'gestao-equipe' }

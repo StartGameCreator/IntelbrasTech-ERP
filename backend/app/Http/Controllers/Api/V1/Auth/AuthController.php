@@ -77,7 +77,7 @@ class AuthController extends Controller
         $dados = $request->validate([
             'nome'      => 'sometimes|string|max:150',
             'telefone'  => 'sometimes|nullable|string|max:20',
-            'cargo'     => 'sometimes|nullable|string|max:100',
+            'cargo' => $usuario->setores_colaborador ? 'prohibited' : 'sometimes|nullable|string|max:100',
             'tema'      => 'sometimes|in:dark,light,system',
             'preferencias' => 'sometimes|array',
         ]);
@@ -189,6 +189,8 @@ class AuthController extends Controller
             'cargo'       => $usuario->cargo,
             'tema'        => $usuario->tema,
             'preferencias'=> $usuario->preferencias,
+            'governa_acessos' => $usuario->governaAcessos(),
+            'setores_colaborador' => $usuario->setores_colaborador,
             'admin'       => $usuario->perfil?->admin ?? false,
             'permissoes'  => $usuario->perfil?->permissoes
                 ->map(fn($p) => "{$p->modulo}.{$p->acao}")

@@ -523,6 +523,9 @@ class PlatformCadastroController extends Controller
 
     public function analisar(Request $request, int $id): JsonResponse
     {
+        abort_unless($request->user()->governaAcessos(), 403);
+        abort_unless(DB::table('platform_cadastros')->where('id',$id)->where('empresa_id',$request->user()->empresa_id)
+            ->where(fn($q) => $q->whereNull('usuario_id')->orWhere('usuario_id','!=',$request->user()->id))->exists(),404);
         $data = $request->validate([
             'status' => ['required', Rule::in(['aprovado', 'rejeitado', 'suspenso', 'pendente'])],
             'observacao_analise' => 'nullable|string|max:5000',
@@ -569,6 +572,9 @@ class PlatformCadastroController extends Controller
 
     public function excluir(Request $request, int $id): JsonResponse
     {
+        abort_unless($request->user()->governaAcessos(), 403);
+        abort_unless(DB::table('platform_cadastros')->where('id',$id)->where('empresa_id',$request->user()->empresa_id)
+            ->where(fn($q) => $q->whereNull('usuario_id')->orWhere('usuario_id','!=',$request->user()->id))->exists(),404);
         $data = $request->validate(['motivo' => 'nullable|string|max:1000']);
 
         $cadastro = DB::table('platform_cadastros')
@@ -606,6 +612,9 @@ class PlatformCadastroController extends Controller
 
     public function restaurar(Request $request, int $id): JsonResponse
     {
+        abort_unless($request->user()->governaAcessos(), 403);
+        abort_unless(DB::table('platform_cadastros')->where('id',$id)->where('empresa_id',$request->user()->empresa_id)
+            ->where(fn($q) => $q->whereNull('usuario_id')->orWhere('usuario_id','!=',$request->user()->id))->exists(),404);
         $cadastro = DB::table('platform_cadastros')
             ->where('id', $id)
             ->whereNotNull('deleted_at')
@@ -637,6 +646,9 @@ class PlatformCadastroController extends Controller
 
     public function excluirDefinitivamente(Request $request, int $id): JsonResponse
     {
+        abort_unless($request->user()->governaAcessos(), 403);
+        abort_unless(DB::table('platform_cadastros')->where('id',$id)->where('empresa_id',$request->user()->empresa_id)
+            ->where(fn($q) => $q->whereNull('usuario_id')->orWhere('usuario_id','!=',$request->user()->id))->exists(),404);
         abort_unless($this->ehMaster(), 403, 'Somente o Administrador Master pode excluir definitivamente.');
 
         $data = $request->validate([
@@ -714,10 +726,7 @@ class PlatformCadastroController extends Controller
             $payload['senha'] = Hash::make(Str::random(64));
         }
 
-        if ($existente) {
-            DB::table('usuarios')->where('id', $existente->id)->update($payload);
-            return (int) $existente->id;
-        }
+        abort_if($existente, 422, 'Este e-mail já tem uma conta. Use o login.');
 
         $payload['uuid'] = (string) Str::uuid();
         $payload['created_at'] = now();
@@ -786,18 +795,7 @@ class PlatformCadastroController extends Controller
 
     private function ehMaster(): bool
     {
-        $usuario = auth()->user();
-
-        if (!$usuario) {
-            return false;
-        }
-
-        if ($usuario->perfil?->admin && Str::contains(Str::lower((string) $usuario->perfil?->nome), 'master')) {
-            return true;
-        }
-
-        return in_array((int) $usuario->id, [1, 2, 3], true)
-            && (bool) $usuario->perfil?->admin;
+        return auth()->user()?->governaAcessos() ?? false;
     }
 
     private function filtrarColunas(string $tabela, array $dados): array

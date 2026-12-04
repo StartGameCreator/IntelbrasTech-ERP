@@ -76,6 +76,7 @@ class MarketplaceAccountService
             ->first();
 
         if ($usuario) {
+            abort_if($usuario->setores_colaborador || $usuario->perfil?->admin || !$usuario->ativo, 403);
             return $usuario;
         }
 

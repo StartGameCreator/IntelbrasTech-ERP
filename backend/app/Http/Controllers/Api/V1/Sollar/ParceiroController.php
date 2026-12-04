@@ -19,7 +19,7 @@ class ParceiroController
     public function analisar(Request $request, string $uuid): JsonResponse
     {
         $this->habilitado();
-        abort_unless($request->user()->perfil?->admin, 403);
+        abort_unless($request->user()->governaAcessos(), 403);
         $dados = $request->validate([
             'status' => ['required', Rule::in(['em_analise','documentacao_pendente','aprovado','reprovado','suspenso'])],
             'tabela_preco_id' => 'sometimes|nullable|integer',

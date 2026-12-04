@@ -13,7 +13,6 @@ use Throwable;
 
 class SocialAuthController extends Controller
 {
-    private const MASTER_EMAIL = 'elvisvasconcelos@intelbrastech.com.br';
     private const PROVIDERS = ['google','microsoft','apple','facebook'];
 
     public function redirect(string $provider, SocialProviderService $service): JsonResponse
@@ -58,7 +57,6 @@ class SocialAuthController extends Controller
                 $usuario = $marketplaceAccounts->cadastrarSocial($profile, $saved['marketplace']);
             }
             if (!$usuario->ativo) throw new \RuntimeException('Usuário inativo.');
-            $this->promoteMaster($usuario);
             $account = SocialAccount::updateOrCreate(
                 ['usuario_id'=>$usuario->id,'provider'=>$provider],
                 ['empresa_id'=>$usuario->empresa_id,'provider_user_id'=>$profile['id'],'email'=>$profile['email'],
@@ -116,44 +114,9 @@ class SocialAuthController extends Controller
         return response()->json(['message'=>'Integração desconectada.']);
     }
 
-    private function promoteMaster(Usuario $usuario): void
-    {
-        if (mb_strtolower((string) $usuario->email) !== self::MASTER_EMAIL) {
-            return;
-        }
-
-        $perfil = $usuario->perfil;
-
-        if (!$perfil || !$perfil->admin || $perfil->nome !== 'Master') {
-            $perfil = Perfil::firstOrCreate(
-                [
-                    'empresa_id' => $usuario->empresa_id,
-                    'nome' => 'Master',
-                ],
-                [
-                    'descricao' => 'Administrador Master do IntelbrasTech ERP',
-                    'admin' => true,
-                    'ativo' => true,
-                ]
-            );
-
-            if (!$perfil->admin || !$perfil->ativo) {
-                $perfil->update(['admin' => true, 'ativo' => true]);
-            }
-
-            $usuario->update([
-                'perfil_id' => $perfil->id,
-                'ativo' => true,
-            ]);
-            $usuario->setRelation('perfil', $perfil->load('permissoes'));
-        }
-    }
-
-            private function register(array $p): Usuario
+    private function register(array $p): Usuario
     {
         return DB::transaction(function () use ($p) {
-            $masterEmail = 'elvisvasconcelos@intelbrastech.com.br';
-            $isMaster = strtolower((string) $p['email']) === $masterEmail;
 
             /*
              * O ERP continua multiempresa e exige empresa_id no usuário.
@@ -177,10 +140,8 @@ class SocialAuthController extends Controller
 
             $perfil = Perfil::create([
                 'empresa_id' => $empresa->id,
-                'nome' => $isMaster ? 'Master' : 'Administrador',
-                'descricao' => $isMaster
-                    ? 'Administrador Master oficial do IntelbrasTech ERP'
-                    : 'Administrador criado por login social',
+                'nome' => 'Administrador',
+                'descricao' => 'Administrador criado por login social',
                 'admin' => true,
                 'ativo' => true,
             ]);
@@ -194,14 +155,14 @@ class SocialAuthController extends Controller
                 'avatar' => $p['avatar'] ?? null,
                 'ativo' => true,
                 'tema' => 'dark',
-                'cargo' => $isMaster ? 'Administrador Master' : null,
+                'cargo' => null,
             ]);
         })->load('empresa', 'perfil.permissoes');
     }
 
     private function formatUser(Usuario $u): array
     {
-        return ['id'=>$u->id,'nome'=>$u->nome,'email'=>$u->email,'avatar'=>$u->avatar,'cargo'=>$u->cargo,'tema'=>$u->tema,
+        return ['governa_acessos'=>$u->governaAcessos(),'setores_colaborador'=>$u->setores_colaborador,'id'=>$u->id,'nome'=>$u->nome,'email'=>$u->email,'avatar'=>$u->avatar,'cargo'=>$u->cargo,'tema'=>$u->tema,
             'preferencias'=>$u->preferencias,'admin'=>$u->perfil?->admin ?? false,
             'permissoes'=>$u->perfil?->permissoes->map(fn($p)=>"{$p->modulo}.{$p->acao}")->toArray() ?? [],
             'empresa'=>['id'=>$u->empresa->id,'razao_social'=>$u->empresa->razao_social,'nome_fantasia'=>$u->empresa->nome_fantasia,'cnpj'=>$u->empresa->cnpj,'logo'=>$u->empresa->logo,'plano'=>$u->empresa->plano,'cadastro_pendente'=>(bool)$u->empresa->cadastro_pendente]];

@@ -10,6 +10,7 @@
       </RouterLink>
 
       <div class="top-actions">
+        <a href="https://intelbrastech.com.br/colaboradores">Área de colaboradores</a>
         <span class="already">Já possui acesso? <RouterLink to="/login">Entrar</RouterLink></span>
         <button class="theme-button" type="button" @click="toggleTheme" :title="themeTitle">
           <SunIcon v-if="resolvedTheme === 'dark'" />

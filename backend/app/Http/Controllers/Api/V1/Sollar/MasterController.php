@@ -17,7 +17,7 @@ class MasterController
         $user = Usuario::with('perfil', 'empresa')->where('empresa_id', config('sollar.empresa_id'))
             ->whereKey(config('sollar.master_id'))->where('ativo', true)->first();
 
-        return $user?->perfil?->admin && $user->empresa?->emTrialOuAtiva() ? $user : null;
+        return $user?->governaAcessos() && $user->empresa?->emTrialOuAtiva() ? $user : null;
     }
 
     private function chave(string $token): string

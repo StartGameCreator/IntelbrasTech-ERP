@@ -10,6 +10,11 @@ Route::prefix('v1')->group(function () {
     Route::post('platform/cadastros/{tipo}', [PlatformCadastroController::class, 'cadastrar']);
 
     Route::middleware(['auth:sanctum', 'empresa'])->group(function () {
+        $equipe = \App\Http\Controllers\Api\V1\Gestao\ColaboradorController::class;
+        Route::get('equipe/colaboradores', [$equipe,'cadastro']);
+        Route::put('equipe/colaboradores', [$equipe,'salvar']);
+        Route::get('equipe/setores/{setor}', [$equipe,'setor']);
+        Route::post('equipe/setores/{setor}/anotacoes', [$equipe,'anotar']);
         Route::get('gestao-equipe', [GestaoEquipeController::class, 'index']);
         Route::patch('gestao-equipe/demandas/{origem}/{id}/atribuir', [GestaoEquipeController::class, 'atribuir']);
         Route::get('tecnico/operacao', [OperacaoTecnicaController::class, 'painel']);

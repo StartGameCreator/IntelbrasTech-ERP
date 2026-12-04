@@ -6,6 +6,7 @@
         <h1 class="page-title">Gestão de equipe</h1>
         <p class="page-subtitle">Aprove vendedores para o CRM e organize apenas a operação técnica de campo.</p>
       </div>
+      <RouterLink v-if="authEquipe.usuario?.governa_acessos" class="btn-secondary" to="/colaboradores">Cadastro de colaboradores</RouterLink>
       <button class="btn-secondary" :disabled="carregando" @click="carregar">{{ carregando ? 'Atualizando…' : 'Atualizar' }}</button>
     </header>
 
@@ -77,6 +78,8 @@
 </template>
 
 <script setup>
+import {useAuthStore} from '@/stores/auth'
+const authEquipe=useAuthStore()
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useToast } from 'vue-toastification'

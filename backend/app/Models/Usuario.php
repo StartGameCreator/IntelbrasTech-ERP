@@ -23,6 +23,7 @@ class Usuario extends Authenticatable
     protected $hidden = ['senha', 'remember_token', 'token_recuperacao'];
 
     protected $casts = [
+        'setores_colaborador' => 'array',
         'ativo'          => 'boolean',
         'preferencias'   => 'array',
         'ultimo_acesso'  => 'datetime',
@@ -79,6 +80,21 @@ class Usuario extends Authenticatable
     }
 
     // ── Helpers ───────────────────────────────────────────────
+
+    public function governaAcessos(): bool
+    {
+        return $this->ativo && (int)$this->id === (int)config('sollar.master_id')
+            && (int)$this->empresa_id === (int)config('sollar.empresa_id')
+            && strtolower($this->email) === 'elvis@intelbrastech.com.br';
+    }
+
+    public function acessoSetorial(string $setor): ?string
+    {
+        if ($this->governaAcessos()) return 'principal';
+        $s = $this->setores_colaborador;
+        if (!$this->ativo || !$s) return null;
+        return $s['principal'] === $setor ? 'principal' : ($s['adicionais'][$setor] ?? null);
+    }
 
     public function registrarAcesso(): void
     {
