@@ -2,13 +2,13 @@ version: '3.9'
 
 # ============================================================
 # IntelbrasTech ERP — Docker Compose
-# Stack: Laravel 11 + Vue.js 3 + PostgreSQL + Redis + Nginx
+# Stack: Laravel 13 + Vue.js 3 + PostgreSQL + Redis + Nginx
 # ============================================================
 
 services:
 
   # ──────────────────────────────────────────
-  # PHP-FPM / Laravel 11
+  # PHP-FPM / Laravel 13
   # ──────────────────────────────────────────
   app:
     build:

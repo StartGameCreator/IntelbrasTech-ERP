@@ -13,12 +13,13 @@ Esta é a referência operacional e técnica do repositório. Os documentos são
 
 ## Documentos
 
-1. [Arquitetura e fluxos](architecture.md) — componentes, fronteiras, dados e processamento assíncrono.
-2. [Instalação e desenvolvimento](getting-started.md) — ambiente local, configuração e validação.
-3. [Módulos e jornadas](modules.md) — responsabilidades funcionais e fluxos entre áreas.
-4. [Fiscal e NFS-e](fiscal.md) — pré-requisitos, emissão, contingências e limites de responsabilidade.
-5. [Operação em produção](operations.md) — Docker, backup, observabilidade, deploy e recuperação.
-6. [API e integrações](api.md) — autenticação, convenções, endpoints e provedores externos.
+1. [Auditoria do projeto — 04/12/2026](audit-2026-12.md) — escopo, evidências, validações e pendências.
+2. [Arquitetura e fluxos](architecture.md) — componentes, fronteiras, dados e processamento assíncrono.
+3. [Instalação e desenvolvimento](getting-started.md) — ambiente local, configuração e validação.
+4. [Módulos e jornadas](modules.md) — responsabilidades funcionais e fluxos entre áreas.
+5. [Fiscal e NFS-e](fiscal.md) — pré-requisitos, emissão, contingências e limites de responsabilidade.
+6. [Operação em produção](operations.md) — Docker, backup, observabilidade, deploy e recuperação.
+7. [API e integrações](api.md) — autenticação, convenções, endpoints e provedores externos.
 
 ## Convenções adotadas
 

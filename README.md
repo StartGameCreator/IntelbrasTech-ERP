@@ -38,6 +38,7 @@ flowchart LR
 ## Comece pela documentação
 
 - [Índice da documentação](docs/README.md)
+- [Auditoria do projeto — 04/12/2026](docs/audit-2026-12.md)
 - [Arquitetura e fluxos](docs/architecture.md)
 - [Instalação e ambiente local](docs/getting-started.md)
 - [Módulos e jornadas de negócio](docs/modules.md)
@@ -46,6 +47,10 @@ flowchart LR
 - [API e integrações](docs/api.md)
 
 > A pasta [`Documentação/`](Documentação/README.md) contém material histórico produzido durante as fases iniciais. Para implantação, operação e evolução, utilize os documentos em [`docs/`](docs/README.md).
+
+## Estado auditado
+
+Em 04/12/2026, a auditoria estática confirmou a organização atual do portal e ERP, com backend Laravel 13/PHP 8.3, frontend Vue 3/Vite, PostgreSQL 16, Redis 7 e serviços auxiliares em Docker Compose. A matriz de evidências, limitações de validação e pendências de ambiente está em [Auditoria do projeto](docs/audit-2026-12.md).
 
 ## Execução local resumida
 
