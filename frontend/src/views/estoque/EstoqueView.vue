@@ -55,7 +55,7 @@
           <tr v-else-if="!itens.length"><td colspan="8">
             <div class="empty-state"><p class="text-sm text-[var(--text-muted)]">Nenhum item de estoque encontrado</p></div>
           </td></tr>
-          <tr v-else v-for="(item, i) in itens" :key="i" :class="item.abaixo_minimo && 'bg-warning/5'">
+          <tr v-else v-for="(item, i) in itens" :key="i" class="cursor-pointer" :class="item.abaixo_minimo && 'bg-warning/5'" @click="abrirInclusao(item)" @keydown.enter="abrirInclusao(item)" tabindex="0" title="Toque para incluir no pedido">
             <td class="text-sm font-medium text-[var(--text-primary)]">{{ item.nome }}</td>
             <td class="text-xs text-[var(--text-muted)]">{{ item.categoria || '—' }}</td>
             <td class="text-xs">{{ item.deposito || '—' }}</td>
@@ -63,11 +63,40 @@
             <td class="text-sm text-right text-[var(--text-muted)]">{{ decimal(item.quantidade_reservada, 3) }}</td>
             <td class="text-sm text-right font-medium" :class="item.abaixo_minimo && 'text-warning'">{{ decimal(item.quantidade_disponivel, 3) }}</td>
             <td class="text-sm text-right">{{ moeda(item.valor_total) }}</td>
-            <td class="text-right"><button class="btn-primary btn-sm" @click="incluirItem(item)"><ShoppingCartIcon class="w-4 h-4" /> Incluir</button></td>
+            <td class="text-right"><button class="btn-primary btn-sm" @click.stop="incluirItem(item)"><ShoppingCartIcon class="w-4 h-4" /> Incluir</button></td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <!-- Inclusão de produto no pedido -->
+    <Teleport to="body" v-if="produtoSelecionado">
+      <div class="modal-overlay" @click.self="fecharInclusao">
+        <div class="modal-sm animate-slide-up">
+          <div class="modal-header">
+            <div>
+              <h3 class="text-base font-semibold text-[var(--text-primary)]">Incluir no pedido</h3>
+              <p class="text-xs text-[var(--text-muted)]">{{ produtoSelecionado.nome }}</p>
+            </div>
+            <button @click="fecharInclusao" class="btn-ghost btn-icon"><XMarkIcon class="w-4 h-4" /></button>
+          </div>
+          <div class="modal-body space-y-3">
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div><span class="label">Disponível</span><strong>{{ decimal(produtoSelecionado.quantidade_disponivel, 3) }}</strong></div>
+              <div><span class="label">Depósito</span><strong>{{ produtoSelecionado.deposito || '—' }}</strong></div>
+            </div>
+            <div class="form-group">
+              <label class="label">Quantidade</label>
+              <input v-model.number="quantidadeInclusao" type="number" min="0.001" step="0.001" class="input" @keydown.enter="confirmarInclusao" />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button @click="fecharInclusao" class="btn-secondary">Cancelar</button>
+            <button @click="confirmarInclusao" class="btn-primary"><ShoppingCartIcon class="w-4 h-4" /> Incluir no pedido</button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
 
     <!-- Modal Transferência -->
     <Teleport to="body" v-if="modalTransferencia">
@@ -164,6 +193,8 @@ const { moeda, decimal } = useFormato()
 
 const itens = ref([])
 const pedidoItens = ref([])
+const produtoSelecionado = ref(null)
+const quantidadeInclusao = ref(1)
 const alertas = ref([])
 const depositos = ref([])
 const totalItens = ref(0)
@@ -274,9 +305,38 @@ async function transferir() {
 function debounceBusca() { clearTimeout(timer); timer = setTimeout(carregar, 400) }
 
 function incluirItem(item) {
+  incluirQuantidade(item, 1)
+}
+
+function abrirInclusao(item) {
+  produtoSelecionado.value = item
+  quantidadeInclusao.value = 1
+}
+
+function fecharInclusao() {
+  produtoSelecionado.value = null
+  quantidadeInclusao.value = 1
+}
+
+function confirmarInclusao() {
+  if (!produtoSelecionado.value) return
+  incluirQuantidade(produtoSelecionado.value, quantidadeInclusao.value)
+  fecharInclusao()
+}
+
+function incluirQuantidade(item, quantidade) {
+  const quantidadeInformada = Number(quantidade)
+  if (!Number.isFinite(quantidadeInformada) || quantidadeInformada <= 0) {
+    toast.warning('Informe uma quantidade válida.')
+    return
+  }
+  if (item.controla_estoque && quantidadeInformada > Number(item.quantidade_disponivel || 0)) {
+    toast.warning('A quantidade informada é maior que o estoque disponível.')
+    return
+  }
   const existente = pedidoItens.value.find((produto) => produto.id === item.id)
-  if (existente) existente.quantidade += 1
-  else pedidoItens.value.push({ id: item.id, nome: item.nome, quantidade: 1 })
+  if (existente) existente.quantidade += quantidadeInformada
+  else pedidoItens.value.push({ id: item.id, nome: item.nome, quantidade: quantidadeInformada })
   toast.success(`${item.nome} incluído no pedido.`)
 }
 
