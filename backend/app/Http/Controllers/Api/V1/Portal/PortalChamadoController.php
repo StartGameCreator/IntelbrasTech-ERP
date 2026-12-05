@@ -355,7 +355,6 @@ class PortalChamadoController extends Controller
         Empresa::query()->whereKey($empresaId)->lockForUpdate()->firstOrFail();
         $sequencia = PortalChamado::withoutGlobalScope('empresa')
             ->where('empresa_id', $empresaId)
-            ->lockForUpdate()
             ->count() + 1;
 
         return 'ATD-' . now()->format('Y') . '-' . str_pad((string) $sequencia, 6, '0', STR_PAD_LEFT);

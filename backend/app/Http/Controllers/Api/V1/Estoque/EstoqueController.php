@@ -22,16 +22,8 @@ class EstoqueController extends Controller
         $posicao = $this->estoqueService->posicaoAtual(
             auth()->user()->empresa_id,
             $request->integer('deposito_id') ?: null,
+            (string) $request->input('busca', ''),
         );
-
-        if ($request->filled('busca')) {
-            $busca = mb_strtolower($request->busca);
-            $posicao = array_values(array_filter($posicao, function ($item) use ($busca) {
-                return str_contains(mb_strtolower($item->nome ?? ''), $busca)
-                    || str_contains(mb_strtolower($item->sku ?? ''), $busca)
-                    || str_contains(mb_strtolower($item->codigo ?? ''), $busca);
-            }));
-        }
 
         return response()->json([
             'total_itens'  => count($posicao),

@@ -49,10 +49,10 @@
         </tr></thead>
         <tbody>
           <tr v-if="loading"><td colspan="7"><div class="skeleton h-8 rounded m-2" /></td></tr>
-          <tr v-else-if="!itensFiltrados.length"><td colspan="7">
+          <tr v-else-if="!itens.length"><td colspan="7">
             <div class="empty-state"><p class="text-sm text-[var(--text-muted)]">Nenhum item de estoque encontrado</p></div>
           </td></tr>
-          <tr v-else v-for="(item, i) in itensFiltrados" :key="i" :class="item.abaixo_minimo && 'bg-warning/5'">
+          <tr v-else v-for="(item, i) in itens" :key="i" :class="item.abaixo_minimo && 'bg-warning/5'">
             <td class="text-sm font-medium text-[var(--text-primary)]">{{ item.nome }}</td>
             <td class="text-xs text-[var(--text-muted)]">{{ item.categoria || '—' }}</td>
             <td class="text-xs">{{ item.deposito || '—' }}</td>
@@ -170,12 +170,7 @@ const modalXml = ref(false), lendoXml = ref(false), processandoXml = ref(false)
 const xmlInput = ref(null), arquivoXml = ref(null), notaXml = ref(null), catalogoXml = ref([]), depositoXml = ref(null)
 const transf = ref({ produto_id: null, deposito_origem_id: null, deposito_destino_id: null, quantidade: null })
 let timer = null
-
-const itensFiltrados = computed(() => {
-  if (!filtroDeposito.value) return itens.value
-  const d = depositos.value.find(d => d.id === filtroDeposito.value)
-  return itens.value.filter(i => i.deposito === d?.nome)
-})
+let buscaSequencia = 0
 const itensSemAssociacao = computed(() => notaXml.value?.itens?.some(item => !item.produto_id) ?? true)
 
 async function selecionarXml(event) {
@@ -224,15 +219,18 @@ function fecharXml() {
 }
 
 async function carregar() {
+  const requestId = ++buscaSequencia
   loading.value = true
   try {
-    const { data } = await api.get('/estoque', { params: { busca: busca.value } })
+    const { data } = await api.get('/estoque', { params: { busca: busca.value.trim(), deposito_id: filtroDeposito.value || undefined } })
+    if (requestId !== buscaSequencia) return
     itens.value = data.dados ?? []
     totalItens.value = data.total_itens ?? 0
     valorTotal.value = data.valor_total ?? 0
   } catch {
     // erros já tratados globalmente pelo interceptor do api.js
   } finally {
+    if (requestId !== buscaSequencia) return
     loading.value = false
   }
 }

@@ -277,7 +277,7 @@ class EstoqueService
     // POSIÇÃO ATUAL
     // ──────────────────────────────────────────────────────────
 
-    public function posicaoAtual(int $empresaId, ?int $depositoId = null): array
+    public function posicaoAtual(int $empresaId, ?int $depositoId = null, ?string $busca = null): array
     {
         $q = DB::table('estoque as e')
             ->join('produtos as p', 'p.id', '=', 'e.produto_id')
@@ -298,6 +298,16 @@ class EstoqueService
 
         if ($depositoId) {
             $q->where('e.deposito_id', $depositoId);
+        }
+
+        $termo = trim((string) $busca);
+        if ($termo !== '') {
+            $like = '%' . mb_strtolower($termo, 'UTF-8') . '%';
+            $q->where(function ($query) use ($like) {
+                $query->whereRaw('LOWER(p.nome) LIKE ?', [$like])
+                    ->orWhereRaw("LOWER(COALESCE(p.codigo, '')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(p.sku, '')) LIKE ?", [$like]);
+            });
         }
 
         return $q->orderBy('p.nome')->get()->toArray();
