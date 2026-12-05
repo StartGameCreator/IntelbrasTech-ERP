@@ -47,6 +47,8 @@ class PdvController extends Controller
 
         $data = $request->validate([
             'q' => 'nullable|string|max:200',
+            'produto_id' => 'nullable|integer|exists:produtos,id',
+            'produto_ids' => 'nullable|string|max:2000',
             'deposito_id' => 'nullable|exists:depositos,id',
             'per_page' => 'nullable|integer|min:1|max:50',
             'page' => 'nullable|integer|min:1',
@@ -55,6 +57,12 @@ class PdvController extends Controller
         $empresaId = auth()->user()->empresa_id;
         $termo = trim((string) ($data['q'] ?? ''));
         $termos = array_values(array_filter(preg_split('/\s+/u', $termo) ?: []));
+        $produtoIds = collect(explode(',', (string) ($data['produto_ids'] ?? '')))
+            ->map(fn ($id) => (int) trim(explode(':', $id, 2)[0]))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
         $perPage = $data['per_page'] ?? 30;
 
         $produtos = Produto::query()
@@ -68,6 +76,8 @@ class PdvController extends Controller
             ])
             ->where('empresa_id', $empresaId)
             ->where('ativo', true)
+            ->when($data['produto_id'] ?? null, fn ($query, $id) => $query->where('id', $id))
+            ->when($produtoIds !== [], fn ($query) => $query->whereIn('id', $produtoIds))
             ->when($termos !== [], function ($query) use ($termos) {
                 foreach ($termos as $palavra) {
                     $query->where(function ($q) use ($palavra) {

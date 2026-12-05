@@ -14,6 +14,9 @@
         <button @click="modalTransferencia = true" class="btn-primary btn-sm">
           <ArrowsRightLeftIcon class="w-4 h-4" /> Transferir
         </button>
+        <button @click="finalizarPedido" class="btn-primary btn-sm" :disabled="!pedidoItens.length">
+          <ShoppingCartIcon class="w-4 h-4" /> Finalizar pedido <span v-if="pedidoItens.length">({{ pedidoItens.length }})</span>
+        </button>
         <button @click="xmlInput?.click()" class="btn-primary btn-sm">
           <DocumentArrowUpIcon class="w-4 h-4" /> Entrada por XML
         </button>
@@ -45,11 +48,11 @@
         <thead><tr>
           <th>Produto</th><th>Categoria</th><th>Depósito</th>
           <th class="text-right">Quantidade</th><th class="text-right">Reservado</th>
-          <th class="text-right">Disponível</th><th class="text-right">Valor Total</th>
+          <th class="text-right">Disponível</th><th class="text-right">Valor Total</th><th class="text-right">Ação</th>
         </tr></thead>
         <tbody>
-          <tr v-if="loading"><td colspan="7"><div class="skeleton h-8 rounded m-2" /></td></tr>
-          <tr v-else-if="!itens.length"><td colspan="7">
+          <tr v-if="loading"><td colspan="8"><div class="skeleton h-8 rounded m-2" /></td></tr>
+          <tr v-else-if="!itens.length"><td colspan="8">
             <div class="empty-state"><p class="text-sm text-[var(--text-muted)]">Nenhum item de estoque encontrado</p></div>
           </td></tr>
           <tr v-else v-for="(item, i) in itens" :key="i" :class="item.abaixo_minimo && 'bg-warning/5'">
@@ -60,6 +63,7 @@
             <td class="text-sm text-right text-[var(--text-muted)]">{{ decimal(item.quantidade_reservada, 3) }}</td>
             <td class="text-sm text-right font-medium" :class="item.abaixo_minimo && 'text-warning'">{{ decimal(item.quantidade_disponivel, 3) }}</td>
             <td class="text-sm text-right">{{ moeda(item.valor_total) }}</td>
+            <td class="text-right"><button class="btn-primary btn-sm" @click="incluirItem(item)"><ShoppingCartIcon class="w-4 h-4" /> Incluir</button></td>
           </tr>
         </tbody>
       </table>
@@ -148,15 +152,18 @@
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import api from '@/services/api'
 import { useFormato } from '@/composables/useFormato'
-import { ArrowPathIcon, MagnifyingGlassIcon, ArrowsRightLeftIcon, DocumentArrowUpIcon, ExclamationTriangleIcon, XMarkIcon } from '@heroicons/vue/24/outline'
+import { ArrowPathIcon, MagnifyingGlassIcon, ArrowsRightLeftIcon, DocumentArrowUpIcon, ExclamationTriangleIcon, ShoppingCartIcon, XMarkIcon } from '@heroicons/vue/24/outline'
 
 const toast = useToast()
+const router = useRouter()
 const { moeda, decimal } = useFormato()
 
 const itens = ref([])
+const pedidoItens = ref([])
 const alertas = ref([])
 const depositos = ref([])
 const totalItens = ref(0)
@@ -265,6 +272,21 @@ async function transferir() {
 }
 
 function debounceBusca() { clearTimeout(timer); timer = setTimeout(carregar, 400) }
+
+function incluirItem(item) {
+  const existente = pedidoItens.value.find((produto) => produto.id === item.id)
+  if (existente) existente.quantidade += 1
+  else pedidoItens.value.push({ id: item.id, nome: item.nome, quantidade: 1 })
+  toast.success(`${item.nome} incluído no pedido.`)
+}
+
+function finalizarPedido() {
+  if (!pedidoItens.value.length) return
+  router.push({
+    name: 'pdv',
+    query: { produtos: pedidoItens.value.map((item) => `${item.id}:${item.quantidade}`).join(',') },
+  })
+}
 
 onMounted(() => {
   carregar()

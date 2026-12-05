@@ -437,7 +437,7 @@
 
 <script setup>
 import { ref, computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import api from '@/services/api'
 import {
@@ -447,6 +447,7 @@ import {
 } from '@heroicons/vue/24/outline'
 
 const toast = useToast()
+const route = useRoute()
 const router = useRouter()
 const PDV_OPERATION_MODE_KEY = 'intelbrastech:pdv:operation-mode'
 const loading = ref(true)
@@ -587,6 +588,35 @@ async function buscarProdutos(append=false){
   }finally{
     if(sequence===productSearchSequence) buscando.value=false
     loadingMoreProducts.value=false
+  }
+}
+async function carregarProdutoInicial(){
+  const produtoSpecs = String(route.query.produtos || route.query.produto_id || '')
+    .split(',')
+    .map((spec) => {
+      const [id, quantidade] = spec.trim().split(':')
+      return { id: Number(id), quantidade: Math.max(1, Number(quantidade) || 1) }
+    })
+    .filter((spec) => spec.id)
+  const produtoIds = produtoSpecs.map((spec) => spec.id)
+  if (!produtoIds.length || !caixa.value) return
+  try {
+    const { data } = await api.get('/pdv/produtos', {
+      params: { produto_ids: produtoIds.join(','), deposito_id: caixa.value.deposito_id, per_page: 50 },
+    })
+    const produtos = data.data || []
+    if (!produtos.length) {
+      toast.warning('Nenhum produto foi encontrado no depósito do caixa.')
+      return
+    }
+    produtos.forEach((produto) => {
+      adicionarProduto(produto)
+      const item = carrinho.value.find((carrinhoItem) => carrinhoItem.produto_id === produto.id)
+      if (item) item.quantidade = produtoSpecs.find((spec) => spec.id === produto.id)?.quantidade || 1
+    })
+    mobilePanel.value = 'carrinho'
+  } catch (error) {
+    toast.error(error.response?.data?.message || 'Não foi possível carregar o produto para a venda.')
   }
 }
 async function carregarMaisProdutos(){
@@ -1035,7 +1065,9 @@ onMounted(async()=>{
   }
   salvarModoOperacao('produtos')
   pdvProductsObserver=new IntersectionObserver(entries=>{if(entries[0]?.isIntersecting)carregarMaisProdutos()},{rootMargin:'240px'})
-  carregar();window.addEventListener('keydown',onKey)
+  await carregar()
+  await carregarProdutoInicial()
+  window.addEventListener('keydown',onKey)
 })
 watch(pdvProductSentinel,(element,previous)=>{if(previous)pdvProductsObserver?.unobserve(previous);if(element)pdvProductsObserver?.observe(element)})
 onBeforeUnmount(()=>{clearTimeout(searchTimer);clearTimeout(clientTimer);window.removeEventListener('keydown',onKey);pdvProductsObserver?.disconnect()})
